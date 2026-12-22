@@ -15,15 +15,65 @@
 //                 text page, dots its contents entry and lights the plate. It carries
 //                 cream text, so keep it dark enough for 4.5 : 1.
 //   motif       - OPTIONAL key into the diagram registry in motifs.js
-//                 ("qa" | "timeline" | "transcribe" | "search" | "ocr" | "library" | "diacritize" | "tools").
+//                 ("session" | "study" | "unmix" | "tools" | "diacritize" | "library" | "ocr" | "timeline"
+//                 | "transcribe" | "qa").
 //                 Without a motif the page gets a simple plate: `shot` if set, otherwise `logo`.
 //   shot        - OPTIONAL path to a product screenshot (webp, 16:10) for that simple plate
 //   logo        - path to the project's logo (a small raster; never shown above 96px)
 //   links       - array of { type, url }; the type picks the label (see LINKS in book.js)
-//   tutorials   - array of { id, title_ar, title_en }; id is the YouTube video id.
+//   tutorials   - array of { id, title_ar, title_en }; id is the YouTube video id. A film made in
+//                 each language gives id_ar and id_en instead, and each page links its own.
 //                 Listed as video links at the foot of the chapter's page; an empty array shows none.
 
 export const projects = [
+  {
+    slug: "mofied",
+    color: "#151515",
+    date: "2026-12",
+    meta_ar: "ديسمبر ٢٠٢٦",
+    meta_en: "December 2026",
+    name_ar: "مفيد",
+    name_en: "Mofied",
+    tagline_ar: "مساحة لمشاهدة مواد إسلامية قصيرة ونافعة، تتخللها وقفات للقراءة والتفكر، ولكل جلسة فيها نهاية واضحة تعود بعدها إلى يومك. تُختار موادها من فقيه، وهي مجانية بلا إعلانات ولا حساب.",
+    tagline_en: "A place to watch short, useful Islamic media, with pauses to read and reflect along the way. Each session has a clear end, and then you get back to your day. Its media come from Faqieh, and it is free, with no ads and no account.",
+    motif: "session",
+    logo: "/assets/logos/mofied.svg",
+    links: [
+      { type: "website", url: "https://mofied.com" },
+      { type: "ios",     url: "https://apps.apple.com/app/id6831969465" },
+      { type: "android", url: "https://play.google.com/store/apps/details?id=com.mofied.app" },
+      { type: "huawei",  url: "https://appgallery.huawei.com/app/C119708951" },
+      { type: "github",  url: "https://github.com/ieasybooks/mofied" },
+    ],
+    tutorials: [
+      { id_ar: "IhuaXcWKNxA", id_en: "1WhaBMntXEI", title_ar: "التطبيق", title_en: "The app" },
+    ],
+  },
+  {
+    slug: "faqieh",
+    color: "#005253",
+    date: "2026-12",
+    meta_ar: "ديسمبر ٢٠٢٦ — خلفًا لباحث",
+    meta_en: "December 2026 — Baheth’s successor",
+    name_ar: "فقيه",
+    name_en: "Faqieh",
+    tagline_ar: "منصة مجانية لطلب العلم الشرعي من دروس العلماء ومحاضراتهم: تبحث في محتواها، وتنتقل مباشرةً إلى الموضع الذي تريده، وتدوّن فوائدك أثناء التعلّم، بلا إعلانات ولا حساب.",
+    tagline_en: "A free platform for learning the Islamic sciences from scholars’ lessons and lectures: search inside them, jump to the moment you need, and keep notes as you study, with no ads and no account.",
+    motif: "study",
+    logo: "/assets/logos/faqieh.svg",
+    links: [
+      { type: "website", url: "https://faqieh.com" },
+      { type: "ios",     url: "https://apps.apple.com/app/faqieh/id6451044688" },
+      { type: "android", url: "https://play.google.com/store/apps/details?id=com.ieasybooks.baheth" },
+      { type: "huawei",  url: "https://appgallery.huawei.com/app/C119350759" },
+      { type: "mcp",     url: "https://faqieh.com/mcp" },
+      { type: "cli",     url: "https://faqieh.com/cli" },
+    ],
+    tutorials: [
+      { id_ar: "YXjo9zmP2BE", id_en: "h54oJ50cOyo", title_ar: "المنصة", title_en: "The platform" },
+      { id_ar: "gghRV9YF65Y", id_en: "WCGUdvxlwC0", title_ar: "شرح الموقع خطوةً خطوة", title_en: "A step-by-step guide" },
+    ],
+  },
   {
     slug: "musicless",
     color: "#1f1d1a",
@@ -131,30 +181,6 @@ export const projects = [
     ],
     tutorials: [
       { id: "fxC84uwTY54", title_ar: "الاستخدام من المتصفح", title_en: "Using it in the browser" },
-    ],
-  },
-  {
-    slug: "baheth",
-    color: "#1d1b20",
-    date: "2023-07",
-    meta_ar: "يوليو ٢٠٢٣",
-    meta_en: "July 2023",
-    name_ar: "باحث",
-    name_en: "Baheth",
-    tagline_ar: "منصة تدمج تقنيات الذكاء الاصطناعي في العملية التعليمية الشرعية. توفِّر المنصة تفريغ دروس ومحاضرات العلماء والمشايخ مع إمكانية البحث فيها والبحث بالمعنى في الأحاديث النبوية والمكتبة الشاملة، لتكون بديلًا غير مُشتت يُيسّر الوصول إلى العلم الشرعي.",
-    tagline_en: "A platform integrating AI into Islamic education. It provides transcriptions of scholars’ lectures with the ability to search within them, plus semantic search across Prophetic hadiths and al-Maktaba al-Shamila — a focused, distraction-free way to access Islamic knowledge.",
-    motif: "search",
-    logo: "/assets/logos/baheth.png",
-    links: [
-      { type: "website", url: "https://baheth.ieasybooks.com" },
-      { type: "android", url: "https://play.google.com/store/apps/details?id=com.ieasybooks.baheth" },
-      { type: "ios",     url: "https://apps.apple.com/us/app/%D8%A8%D8%A7%D8%AD%D8%AB/id6451044688" },
-      { type: "chrome",  url: "https://chromewebstore.google.com/detail/baheth-%D8%A8%D8%A7%D8%AD%D8%AB/ijdjnkiocmodojidknkpajajbpghhacl" },
-      { type: "firefox", url: "https://addons.mozilla.org/en-GB/firefox/addon/baheth-%D8%A8%D8%A7%D8%AD%D8%AB/" },
-    ],
-    tutorials: [
-      { id: "vl90LkLgfE4", title_ar: "المنصة", title_en: "The platform" },
-      { id: "BHslgbgwmIQ", title_ar: "إضافة المتصفح", title_en: "The browser extension" },
     ],
   },
   {

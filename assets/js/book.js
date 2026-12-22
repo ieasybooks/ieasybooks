@@ -1,6 +1,6 @@
 // Scroll-scrubbed book. Hard boards swing on the spine in 3D; paper leaves fold like paper and can be dragged.
-import { projects } from "./projects.js?v=3";
-import { motifs, fallbackPlate, fmt, arText, PLATE, NARROW, h, seg, lerp, clamp01, easeInOut, setT, setO, setC } from "./motifs.js?v=3";
+import { projects } from "./projects.js?v=4";
+import { motifs, fallbackPlate, fmt, arText, PLATE, NARROW, h, seg, lerp, clamp01, easeInOut, setT, setO, setC } from "./motifs.js?v=4";
 import { initLocalePersistence } from "./i18n.js?v=2";
 
 const root = document.documentElement;
@@ -129,7 +129,7 @@ function glossesBlock(p) {
   return h("aside", { class: p.tutorials.length > 3 ? "glosses glosses--pairs" : "glosses", "aria-labelledby": `notes-${p.slug}` },
     h("p", { class: "glosses__head", id: `notes-${p.slug}` }, STR.notes),
     h("ol", { class: "glosses__list" }, p.tutorials.map((t) => h("li", {},
-      external(`https://youtu.be/${t.id}`,
+      external(`https://youtu.be/${t[`id_${LOCALE}`] || t.id}`,
         h("span", { class: "glosses__play", "aria-hidden": "true" }),
         h("span", { class: "glosses__t" }, t[`title_${LOCALE}`]),
         h("span", { class: "sr" }, STR.yt))))));
@@ -420,10 +420,6 @@ function mountMotifs(force) {
     // a plate set as one column takes its height from it
     const fit = $(".m-fit", sp.box);
     if (fit) sp.box.style.setProperty("--mh", `${Math.ceil(fit.offsetHeight)}px`);
-    if (sp.project.motif === "search") {
-      const columns = $(".m-se__cols", sp.box);
-      sp.box.style.setProperty("--mh", `${Math.ceil(columns.offsetTop + columns.offsetHeight + 28)}px`);
-    }
     const mh = parseFloat(sp.box.style.getPropertyValue("--mh"));
     // A tablet's paperback page lets its plate grow to fill it.
     sp.box.style.setProperty("--ms", Math.min(S.lay === "pocket" ? 1.4 : 1, availW / size.w, availH / mh));
