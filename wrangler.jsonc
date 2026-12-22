@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "ieasybooks-web",
+  "account_id": "aaed7434338705aa46de5e4e3575e02b",
+  "compatibility_date": "2026-11-04",
+  "workers_dev": false,
+  "preview_urls": false,
+  // ieasybooks/infrastructure manages the ieasybooks.com custom domain.
+  // scripts/build.mjs copies only the site's files into dist.
+  "assets": { "directory": "./dist" }
+}
