@@ -314,7 +314,6 @@ button { font:inherit; color:inherit; background:none; border:0; padding:0; curs
    plate, and the back board last. */
 .lay-fluid .cover-runway { display:flex; flex-direction:column; align-items:center; gap:40px; padding:112px 24px 64px; }
 .lay-fluid .hero { order:-1; width:100%; max-width:600px; }
-.lay-fluid .hero__list { display:none; }
 .lay-fluid .cover { width:min(100%,400px); aspect-ratio:720/1000; }
 .lay-fluid .cover__in { padding:48px 40px 0 32px; }
 :root:lang(en).lay-fluid .cover__in { padding:48px 32px 0 40px; }
@@ -374,7 +373,6 @@ html.lay-pocket { height:100%; overflow:hidden; }
 .mode-pocket .stage { position:sticky; top:0; height:var(--pkvh,100svh); overflow:hidden; touch-action:pan-y; }
 .mode-pocket .topbar { padding-inline:max(20px,var(--pkx)); }
 .lay-pocket .hero { width:100%; max-width:600px; margin-inline:auto; padding:96px max(24px,var(--pkx)) 8px; }
-.lay-pocket .hero__list { display:none; }
 .lay-pocket .sheet { position:absolute; left:var(--pkx); top:var(--pky); width:var(--pkw); height:var(--pkh); perspective:1800px; }
 /* the boards and the text block's fore-edge, around and beneath the page */
 .lay-pocket .sheet::before { content:""; position:absolute; inset:-8px -6px -8px -10px; border-radius:6px; background:var(--plum); box-shadow:0 2px 4px rgb(60 30 40 / .15),0 24px 48px -20px rgb(60 30 40 / .4); }
