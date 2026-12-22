@@ -446,25 +446,29 @@ const transcribe = {
   },
 };
 
-/* ========================================================= 4. SEARCH ==
-   Baheth: one query, typed into the field; a real result arrives from each of the three sources,
-   quoted verbatim (truncated with «…»), and the query lights up in each. Retrieved from
-   baheth.ieasybooks.com for «فضل العلم». Hadith results show their book and chapter only. Each result
-   links to its page on Baheth: the transcript at its moment, the hadith, the Shamela page. */
-const QUERY = "فضل العلم";
-const RESULTS = {
-  tr: { title: "قراءة في فقه الأسماء الحسنى", by: "عبدالرزاق البدر", tc: "00:10:07",
-    url: "media/02-قراءة-في-فقه-الأسماء-الحسنى-الشيخ-عبد-الرزاق-بن-عبد-المحسن-العباد?cue=1678234",
-    text: "[فضل العلم] باسماء الله تعالى وصفاته ان [العلم] باسماء الله وصفاته علم مبارك …" },
-  hd: { title: "صحيح البخاري", text: "كتاب العلم / [فَضْلِ الْعِلْمِ]", url: "hadiths/be69d2eb-62d8-42da-a07e-6e49f028b545" },
-  sh: { title: "دروس للشيخ محمد المختار الشنقيطي", head: "[فضل العلم] ومعلمه",
-    url: "shamela/pages/1e2eaa7d-fe99-40e6-831f-662ee87762f2",
-    text: "فضّل الله سبحانه وتعالى [العلم] وجعله ميراث الأنبياء، ورفع أهله وفضلهم وشرفهم …" },
+/* ========================================================== 4. STUDY ==
+   Faqieh, Baheth's successor: the query Baheth's chapter used to type, «فضل العلم», asked of Faqieh among
+   Ibn Uthaymeen's recordings. A transcript result arrives as the recording it comes from, an episode of
+   Noor ala al-Darb, quoted verbatim from faqieh.com (truncated with «…»): the recording jumps to that
+   moment, 25:44 of 27:17, and the passage follows it; then a note is kept on it. The note's words are a
+   reader's, written for this plate; the rest is Faqieh's. The title and passages open it on Faqieh at
+   their moments. */
+const FQ_QUERY = "فضل العلم";
+const FQ_MEDIA = { id: 128932, title: "فتاوى نور على الدرب للشيخ ابن عثيمين 544", length: 1637, at: 1544.8, end: 1560 };
+const FQ_SEGS = [
+  { t: 1544.8, text: "لكن بشرط الاخلاص ولو لم يكن من [فضل العلم] الا ان الله سبحانه وتعالى جعل العلماء شهداء على الوهيته وتوحيده\u00a0…" },
+  { t: 1569.5, text: "والعلماء ورثة الانبياء ورثة في العلم\u00a0…" },
+];
+const FQ_NOTE = "جعل الله العلماء شهداء على توحيده.";
+const FQ = {
+  ar: { src: "التفريغات", note: "ملاحظة", saved: "حُفظت الملاحظة" },
+  en: { src: "Transcripts", note: "Note", saved: "Note saved" },
 };
-const SOURCES = {
-  ar: { tr: "التفريغات", hd: "الأحاديث", sh: "الشاملة" },
-  en: { tr: "Transcripts", hd: "Hadith", sh: "Shamela" },
-};
+// Faqieh's clock: 9:54, 1:23:17.
+function fqClock(sec, locale) {
+  const s = Math.floor(sec), hh = Math.floor(s / 3600), mm = Math.floor(s / 60) % 60, ss = String(s % 60).padStart(2, "0");
+  return timecode(hh ? `${hh}:${String(mm).padStart(2, "0")}:${ss}` : `${mm}:${ss}`, locale);
+}
 
 // "[...]" marks the words that match the query.
 function marked(str, hits) {
@@ -472,7 +476,7 @@ function marked(str, hits) {
   str.split(/(\[[^\]]+\])/).forEach((part) => {
     if (!part) return;
     if (part.startsWith("[")) {
-      const m = h("mark", { class: "m-se__hit" }, part.slice(1, -1));
+      const m = h("mark", { class: "m-fq__hit" }, part.slice(1, -1));
       hits.push(m);
       out.push(m);
     } else out.push(part);
@@ -480,67 +484,91 @@ function marked(str, hits) {
   return out;
 }
 
-const search = {
-  beats: 3,
-  size: { wide: PLATE, narrow: { w: 310, h: 570 } },
+// Typed text keeps its final line box: the part still to come is set, unseen.
+function typed(text) {
+  const shown = h("span", {}), rest = h("span", { class: "m-fq__rest" });
+  return { el: h("span", {}, shown, rest), set(k) {
+    const chars = [...text], n = Math.round(chars.length * clamp01(k));
+    setText(shown, chars.slice(0, n).join(""));
+    setText(rest, chars.slice(n).join(""));
+  } };
+}
+
+const study = {
+  beats: 4,
+  size: { wide: PLATE, narrow: NARROW },
   create(ctx) {
-    const el = h("div", { class: "m m-se" });
+    const el = h("div", { class: "m m-fq" });
+    const L = FQ[ctx.locale];
+    const at = (t) => `https://faqieh.com/${ctx.locale}/media/${FQ_MEDIA.id}?t=${t}`;
+    const link = (cls, t, ...kids) => h("a", { class: cls, href: at(t), target: "_blank", rel: "noopener noreferrer" }, ...kids);
     const st = {};
     return {
       el,
-      mount(geom) {
+      mount() {
         el.textContent = "";
-        const N = geom.narrow;
-        const fieldH = N ? 46 : 52;
-        const field = h("div", { class: "m-se__field", "aria-hidden": "true" });
-        place(field, 0, 0, geom.w, fieldH);
-        const q = h("span", { class: "m-se__q", dir: "rtl", lang: "ar" });
-        const caret = h("span", { class: "m-se__caret" });
-        field.append(h("span", { class: "m-se__qwrap" }, q, caret));
-        el.append(field);
-
+        const q = h("span", { class: "m-fq__q", dir: "rtl", lang: "ar" });
+        const caret = h("span", { class: "m-fq__caret" });
+        const field = h("div", { class: "m-fq__field", "aria-hidden": "true" }, h("span", { class: "m-fq__qwrap" }, q, caret));
+        const fill = h("span", { class: "m-fq__fill" });
+        // each time isolated, so Arabic-Indic digits keep their order around the slash
+        const now = h("span", { dir: "ltr" });
+        const player = h("div", { class: "m-fq__player", "aria-hidden": "true" },
+          h("span", { class: "m-fq__play" }),
+          h("span", { class: "m-fq__track" }, fill),
+          h("span", { class: "m-fq__time" }, now, " / ", h("span", { dir: "ltr" }, fqClock(FQ_MEDIA.length, ctx.locale))));
         const hits = [];
-        const cols = h("div", { class: "m-se__cols" });
-        place(cols, 0, fieldH + (N ? 16 : 26), geom.w);
-        const groups = ["tr", "hd", "sh"].map((key) => {
-          const r = RESULTS[key];
-          const body = key === "hd"
-            ? [h("p", { class: "m-se__t", dir: "rtl", lang: "ar" }, r.title, h("span", { class: "m-se__by" }, " — "), h("span", { class: "m-se__h" }, marked(r.text, hits)))]
-            : [h("p", { class: "m-se__t", dir: "rtl", lang: "ar" }, r.title, r.by ? h("span", { class: "m-se__by" }, ` — ${r.by}`) : null),
-               r.head ? h("p", { class: "m-se__h", dir: "rtl", lang: "ar" }, marked(r.head, hits)) : null,
-               r.text ? h("p", { class: "m-se__x", dir: "rtl", lang: "ar" }, marked(r.text, hits),
-                 r.tc ? h("span", { class: "m-se__tc" }, " ", ltr(timecode(r.tc, ctx.locale))) : null) : null];
-          const col = h("section", { class: "m-se__col" },
-            h("ol", { class: "m-se__list" }, h("li", { class: "m-se__r" },
-              h("p", { class: "m-se__src" }, SOURCES[ctx.locale][key]),
-              h("a", { class: "m-se__a", href: `https://baheth.ieasybooks.com/${ctx.locale}/${r.url}`, target: "_blank", rel: "noopener noreferrer" }, body))));
-          cols.append(col);
-          return col;
-        });
-        el.append(cols);
-        Object.assign(st, { q, caret, field, fieldH, cols, groups, hits, lift: null });
+        const segs = FQ_SEGS.map((sg, i) => h("li", { class: "m-fq__seg" }, link("m-fq__a", sg.t,
+          h("span", { class: "m-fq__tc", dir: "ltr" }, fqClock(sg.t, ctx.locale)),
+          h("span", { class: "m-fq__x", dir: "rtl", lang: "ar" }, i ? sg.text : marked(sg.text, hits)))));
+        const result = h("div", { class: "m-fq__result" },
+          h("p", { class: "m-fq__src" }, L.src),
+          h("p", { class: "m-fq__title", dir: "rtl", lang: "ar" }, link("", FQ_MEDIA.at, FQ_MEDIA.title)),
+          player,
+          h("ol", { class: "m-fq__segs" }, segs));
+        const note = typed(FQ_NOTE);
+        const saved = h("p", { class: "m-fq__saved" }, L.saved);
+        const noteCard = h("div", { class: "m-fq__note", "aria-hidden": "true" },
+          h("p", { class: "m-fq__nh" }, h("span", { class: "m-fq__ni" }), L.note, h("span", { class: "m-fq__dim" }, " · ", h("span", { dir: "ltr" }, fqClock(FQ_MEDIA.at, ctx.locale)))),
+          h("p", { class: "m-fq__nb", dir: "rtl", lang: "ar" }, note.el),
+          saved);
+        const flow = h("div", { class: "m-fq__flow m-fit" }, field, result, noteCard);
+        el.append(flow);
+        Object.assign(st, { q, caret, field, flow, result, fill, now, hits, segs, noteCard, note, saved, lift: null, liftFinal: false });
       },
       update(p) {
         // at rest the field waits alone, in the middle of the printed plate
         if (st.lift === null || (!st.liftFinal && fontsReady())) {
           st.liftFinal = fontsReady();
-          st.lift = (st.cols.offsetTop + st.cols.offsetHeight + 28 - st.fieldH) / 2;
+          st.lift = (st.flow.offsetHeight - st.field.offsetHeight) / 2;
         }
-        // beat 1: the query types into the waiting field
-        const chars = [...QUERY];
-        setText(st.q, chars.slice(0, Math.round(chars.length * seg(p, 0.02, 0.26))).join(""));
-        setVis(st.caret, p < 0.3);
-        // beat 2: the field rises; the three sources answer, one after another
-        const up = easeInOut(seg(p, 0.28, 0.44));
+        // beat 1: the query types into the waiting field, which then rises
+        const chars = [...FQ_QUERY];
+        setText(st.q, chars.slice(0, Math.round(chars.length * seg(p, 0.02, 0.18))).join(""));
+        setVis(st.caret, p < 0.22);
+        const up = easeInOut(seg(p, 0.2, 0.32));
         setT(st.field, up >= 1 ? "none" : `translateY(${(st.lift * (1 - up)).toFixed(2)}px)`);
-        st.groups.forEach((g, i) => {
-          const k = easeOut(seg(p, 0.4 + i * 0.07, 0.54 + i * 0.07));
-          ink(g, k, 12);
-          setVis(g, k > 0);
-        });
-        // beat 3: the query lights up wherever it was found (all lit by 92%, then held)
+        // beat 2: the lesson answers from its start, with the passage where the query was said
+        const r = easeOut(seg(p, 0.28, 0.4));
+        ink(st.result, r, 12);
+        setVis(st.result, r > 0);
         const n = st.hits.length;
-        st.hits.forEach((m, i) => setVar(m, "--wash", easeOut(seg(p, 0.66 + (i / n) * 0.26, 0.71 + (i / n) * 0.26)).toFixed(3)));
+        st.hits.forEach((m, i) => setVar(m, "--wash", easeOut(seg(p, 0.38 + (i / n) * 0.1, 0.43 + (i / n) * 0.1)).toFixed(3)));
+        // beat 3: the lesson jumps to that moment, and the passage follows it as it plays
+        const j = easeInOut(seg(p, 0.5, 0.6));
+        const t = j < 1 ? lerp(0, FQ_MEDIA.at, j) : lerp(FQ_MEDIA.at, FQ_MEDIA.end, seg(p, 0.6, 1));
+        setVar(st.fill, "--f", (t / FQ_MEDIA.length).toFixed(4));
+        setText(st.now, fqClock(t, ctx.locale));
+        setVar(st.segs[0], "--on", easeOut(seg(p, 0.56, 0.62)).toFixed(3));
+        const next = easeOut(seg(p, 0.6, 0.68));
+        ink(st.segs[1], next, 8);
+        setVis(st.segs[1], next > 0);
+        // beat 4: a note is kept on that moment
+        const c = easeOut(seg(p, 0.68, 0.76));
+        ink(st.noteCard, c, 12);
+        setVis(st.noteCard, c > 0);
+        st.note.set(seg(p, 0.74, 0.88));
+        ink(st.saved, easeOut(seg(p, 0.88, 0.94)), 4);
       },
     };
   },
@@ -1021,8 +1049,144 @@ const unmix = {
   },
 };
 
+/* ===================================================== 10. SESSION ==
+   Mofied: one real session, as faqieh.com's api/v1/mofied/session served it to mofied.com on 22 December
+   2026: its media, a reminder from it, and its ending, in Mofied's own words (its
+   packages/design copy). The plate joins it in its last minutes: a clip plays and the next arrives;
+   the reminder counts down, and a tap stops the count to read on; a swipe brings the next clip, the
+   twenty minutes run out while it plays, it plays to its end, and the session ends. Each clip's
+   title opens it on Faqieh. */
+const MF_MEDIA = [
+  { id: "237061", title: "السعادة والتدين", by: "خالد بن حمد الجابر", ms: 57000 },
+  { id: "258028", title: "إياكم ومحقرات الذنوب!", by: "شريف علي", ms: 102000 },
+];
+const MF = {
+  ar: { kind: "تذكير", body: "«نِعْمَتَانِ مَغْبُونٌ فِيهِمَا كَثِيرٌ مِنَ النَّاسِ: الصِّحَّةُ وَالْفَرَاغُ»", cite: "صحيح البخاري ٦٤١٢",
+    pause: "أوقف العدّ لمواصلة القراءة", resume: "متابعة العدّ", finishing: "حتى نهاية المادة",
+    end: "حان وقت التوقّف", endBody: "خذ لحظةً للتفكر، ثم اعمل بشيء مما تعلّمته؛ بصلاة، أو مساعدة أحد، أو نشر فائدة." },
+  en: { kind: "Reminder", body: "“There are two blessings that many people are deceived into losing: health and free time.”", cite: "Sahih al-Bukhari 6412",
+    pause: "Pause the countdown to read", resume: "Resume countdown", finishing: "Finishing media",
+    end: "Time for a pause", endBody: "Take a moment to reflect, then put something you learned into practice — pray, help someone, or share a benefit." },
+};
+const MF_READ = 20000, MF_PAUSED = 12000;
+// the time left when the plate joins the session: the second clip outlasts it by 17 seconds
+const MF_LEFT = MF_MEDIA[0].ms + (MF_READ - MF_PAUSED) + MF_MEDIA[1].ms - 17000;
+// Mofied's remainingLabel and countdownLabel, with its Arabic counting.
+function mfCount(n, forms) {
+  if (n === 1) return forms[0];
+  if (n === 2) return forms[1];
+  return `${fmt(n, "ar")} ${n % 100 >= 3 && n % 100 <= 10 ? forms[2] : forms[3]}`;
+}
+function mfLeft(ms, locale) {
+  if (ms <= 0) return MF[locale].finishing;
+  const m = Math.ceil(ms / 60000);
+  return locale === "en" ? `${m} ${m === 1 ? "minute" : "minutes"} left` : `بقيت ${mfCount(m, ["دقيقة واحدة", "دقيقتان", "دقائق", "دقيقة"])}`;
+}
+function mfResumes(ms, locale) {
+  const s = Math.ceil(Math.max(0, ms) / 1000);
+  if (locale === "en") return s ? `Media resumes in ${s} ${s === 1 ? "second" : "seconds"}` : "Media resumes now";
+  return s ? `تُستأنف المواد بعد ${mfCount(s, ["ثانية واحدة", "ثانيتين", "ثوانٍ", "ثانية"])}` : "تُستأنف المواد الآن";
+}
+const mfClock = (ms, locale) => timecode(`${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`, locale);
+
+// The session at a moment of the plate: k is the feed's place, in screens.
+function mfState(p) {
+  const s = { media: [MF_MEDIA[0].ms * seg(p, 0.02, 0.18), MF_MEDIA[1].ms * seg(p, 0.61, 0.81)] };
+  s.k = p < 0.525 ? easeInOut(seg(p, 0.18, 0.255)) : 1 + easeInOut(seg(p, 0.525, 0.6));
+  s.read = MF_READ - (MF_READ - MF_PAUSED) * seg(p, 0.265, 0.385);
+  s.paused = p >= 0.41;
+  s.tap = seg(p, 0.395, 0.4575);
+  s.left = MF_LEFT - (s.media[0] + (MF_READ - s.read) + s.media[1]);
+  s.end = easeInOut(seg(p, 0.84, 0.93));
+  return s;
+}
+
+const session = {
+  beats: 4,
+  size: { wide: { w: 560, h: 720 }, narrow: NARROW },
+  create(ctx) {
+    const L = MF[ctx.locale];
+    const el = h("div", { class: "m m-mf" });
+    const st = {};
+    const faqieh = (id) => `https://faqieh.com/${ctx.locale}/media/${id}`;
+    return {
+      el,
+      mount(geom) {
+        el.textContent = "";
+        const H = geom.h, W = Math.round(H * 9 / 16);
+        const screen = place(h("div", { class: "m-mf__screen" }), (geom.w - W) / 2, 0, W, H);
+        screen.style.setProperty("--u", (W / 360).toFixed(4));
+        const panels = [];
+        const panel = (cls, ...kids) => {
+          const pn = h("div", { class: `m-mf__panel ${cls}` }, ...kids);
+          pn.style.top = `${panels.length * H}px`;
+          panels.push(pn);
+          return pn;
+        };
+        const clip = (m) => {
+          const fill = h("span", { class: "m-mf__fill" });
+          const now = h("span", { dir: "ltr" });
+          const pn = panel("m-mf__clip",
+            h("img", { class: "m-mf__poster", src: `/assets/img/mofied-${m.id}.webp`, alt: "", loading: "lazy", decoding: "async" }),
+            h("div", { class: "m-mf__info" },
+              h("p", { class: "m-mf__by", dir: "rtl", lang: "ar" },
+                h("img", { class: "m-mf__face", src: `/assets/img/mofied-${m.id}-speaker.webp`, alt: "", width: "64", height: "64", loading: "lazy", decoding: "async" }), m.by),
+              h("a", { class: "m-mf__title", href: faqieh(m.id), target: "_blank", rel: "noopener noreferrer", dir: "rtl", lang: "ar" }, m.title),
+              h("p", { class: "m-mf__time", "aria-hidden": "true" }, now, " / ", h("span", { dir: "ltr" }, mfClock(m.ms, ctx.locale)))),
+            h("span", { class: "m-mf__line", "aria-hidden": "true" }, fill));
+          return { pn, fill, now, ms: m.ms };
+        };
+        const clips = [clip(MF_MEDIA[0])];
+        const resumes = h("p", { class: "m-mf__resumes" });
+        const count = h("span", { class: "m-mf__fill" });
+        const btnText = h("span", {});
+        const btn = h("span", { class: "m-mf__btn" }, h("span", { class: "m-mf__icon" }), btnText, h("span", { class: "m-mf__tap" }));
+        panel("m-mf__text",
+          h("div", { class: "m-mf__copy" },
+            h("p", { class: "m-mf__kind" }, h("span", { class: "m-mf__book" }), L.kind),
+            h("p", { class: "m-mf__body", dir: ctx.rtl ? "rtl" : "ltr" }, L.body),
+            h("span", { class: "m-mf__rule" }),
+            h("p", { class: "m-mf__cite" }, L.cite)),
+          h("div", { class: "m-mf__bottom", "aria-hidden": "true" }, resumes, h("span", { class: "m-mf__line m-mf__line--count" }, count), btn));
+        clips.push(clip(MF_MEDIA[1]));
+        const reel = h("div", { class: "m-mf__reel" }, panels);
+        const ending = h("div", { class: "m-mf__panel m-mf__text m-mf__ending" },
+          h("div", { class: "m-mf__copy" },
+            h("span", { class: "m-mf__mark", "aria-hidden": "true" }),
+            h("p", { class: "m-mf__end" }, L.end),
+            h("span", { class: "m-mf__rule" }),
+            h("p", { class: "m-mf__endbody" }, L.endBody)));
+        const left = h("span", {});
+        const pill = h("p", { class: "m-mf__pill", "aria-hidden": "true" }, h("span", { class: "m-mf__clock" }), left);
+        screen.append(reel, ending, h("div", { class: "m-mf__bar", "aria-hidden": "true" }, pill, h("span", { class: "m-mf__about" })));
+        el.append(screen);
+        Object.assign(st, { H, reel, panels, clips, resumes, count, btn, btnText, ending, pill, left });
+      },
+      update(p) {
+        const s = mfState(p);
+        setT(st.reel, `translateY(${(-s.k * st.H).toFixed(2)}px)`);
+        st.panels.forEach((pn, i) => setVis(pn, Math.abs(i - s.k) < 1 && s.end < 1));
+        [0, 1].forEach((i) => {
+          const c = st.clips[i];
+          setVar(c.fill, "--f", (s.media[i] / c.ms).toFixed(4));
+          setText(c.now, mfClock(s.media[i], ctx.locale));
+        });
+        setText(st.resumes, mfResumes(s.read, ctx.locale));
+        setVar(st.count, "--f", (s.read / MF_READ).toFixed(4));
+        setText(st.btnText, s.paused ? MF[ctx.locale].resume : MF[ctx.locale].pause);
+        st.btn.classList.toggle("is-paused", s.paused);
+        setVar(st.btn, "--tap", s.tap.toFixed(3));
+        setText(st.left, mfLeft(s.left, ctx.locale));
+        setO(st.pill, 1 - s.end);
+        setO(st.ending, s.end);
+        setVis(st.ending, s.end > 0);
+      },
+    };
+  },
+};
+
 /* ===================================================== the registry */
-export const motifs = { qa, timeline, transcribe, search, ocr, library, diacritize, tools, unmix };
+export const motifs = { qa, timeline, transcribe, study, ocr, library, diacritize, tools, unmix, session };
 
 /* A project without a motif: its screenshot as a plate, otherwise its logo on a small tile. */
 export function fallbackPlate(project, locale) {
